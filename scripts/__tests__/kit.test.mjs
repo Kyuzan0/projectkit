@@ -688,3 +688,69 @@ test("init-project: handles quotes in name, --no-reset-changelog, package-lock s
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test("init-project: replaces GitHub showcase README markers and removes boilerplate notice", () => {
+  const tmpDir = createTempDir();
+  try {
+    createSyntheticBoilerplate(tmpDir);
+    const showcaseEn = `# ProjectKit
+
+<!-- project-description:start -->
+Default showcase description.
+<!-- project-description:end -->
+
+<!-- kit-boilerplate-notice:start -->
+> **Using this template?** Run \`npm run kit:init\`.
+<!-- kit-boilerplate-notice:end -->
+
+## Usage guide
+`;
+    const showcaseId = `# ProjectKit
+
+<!-- project-description:start -->
+Deskripsi bawaan.
+<!-- project-description:end -->
+
+<!-- kit-boilerplate-notice:start -->
+> **Memakai template ini?** Jalankan \`npm run kit:init\`.
+<!-- kit-boilerplate-notice:end -->
+
+## Panduan penggunaan
+`;
+    writeFixtureFile(tmpDir, "README.md", showcaseEn);
+    writeFixtureFile(tmpDir, "README.id.md", showcaseId);
+
+    const dryRes = runInitProject({
+      rootDir: tmpDir,
+      name: "Showcase App",
+      description: "Custom showcase description.",
+      dryRun: true,
+    });
+    assert.equal(dryRes.exitCode, 0);
+    assert.equal(fs.readFileSync(path.join(tmpDir, "README.md"), "utf8"), showcaseEn);
+
+    const res = runInitProject({
+      rootDir: tmpDir,
+      name: "Showcase App",
+      description: "Custom showcase description.",
+      repo: "https://github.com/acme/showcase",
+      securityContact: "sec@acme.test",
+      copyrightHolder: "Acme",
+      date: "2026-11-28",
+    });
+    assert.equal(res.exitCode, 0, res.errors.join("\n"));
+
+    for (const fileName of ["README.md", "README.id.md"]) {
+      const content = fs.readFileSync(path.join(tmpDir, fileName), "utf8");
+      assert.match(content, /^# Showcase App$/m);
+      assert.match(content, /Custom showcase description\./);
+      assert.doesNotMatch(content, /kit-boilerplate-notice/);
+      assert.doesNotMatch(content, /\n{3,}/);
+    }
+
+    const valRes = runValidateKit({ rootDir: tmpDir });
+    assert.equal(valRes.exitCode, 0, valRes.errors.join("\n"));
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

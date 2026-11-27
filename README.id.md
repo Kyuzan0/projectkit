@@ -1,14 +1,18 @@
 ![ProjectKit Banner](docs/assets/banner.png)
 
-# {{PROJECT_NAME}}
+# ProjectKit
 
 [![English](https://img.shields.io/badge/Lang-English-64748b?style=for-the-badge)](README.md) [![Bahasa Indonesia](https://img.shields.io/badge/Bahasa-Indonesia-2563eb?style=for-the-badge)](README.id.md)
 
 ![Node.js >= 22](https://img.shields.io/badge/Node.js-%3E%3D22-339933?style=flat-square&logo=node.js&logoColor=white) ![Zero Dependencies](https://img.shields.io/badge/Dependencies-Zero-0ea5e9?style=flat-square) ![Keep a Changelog](https://img.shields.io/badge/Changelog-Keep%20a%20Changelog%201.1.0-f59e0b?style=flat-square) ![SemVer](https://img.shields.io/badge/Versioning-SemVer%202.0.0-6366f1?style=flat-square) ![License](https://img.shields.io/badge/License-MIT-64748b?style=flat-square)
 
-{{PROJECT_DESCRIPTION}}
+<!-- project-description:start -->
+Starter kit proyek tanpa dependency untuk dokumentasi (`PRD`, `DESIGN`, `ADR`, `Runbook`, `Product/Sprint Backlog`), tata kelola AI agent (`AGENTS.md`), dan sinkronisasi versi SemVer.
+<!-- project-description:end -->
 
-> **Baru memulai dari boilerplate?** Jalankan `npm run kit:init` atau baca [docs/PROJECT-KIT.md](docs/PROJECT-KIT.md) untuk menginisialisasi nama proyek, lisensi, kontak keamanan, dan changelog.
+<!-- kit-boilerplate-notice:start -->
+> **Memakai template ini?** Klik **Use this template** di GitHub (atau salin folder ini secara lokal), lalu jalankan `npm run kit:init` untuk mengganti judul/deskripsi `ProjectKit`, lisensi, kontak keamanan, dan mereset `CHANGELOG.md` untuk proyek Anda (lihat [docs/PROJECT-KIT.md](docs/PROJECT-KIT.md)).
+<!-- kit-boilerplate-notice:end -->
 
 ## Panduan penggunaan
 

@@ -136,6 +136,20 @@ export function runInitProject(options = {}) {
       for (const [token, value] of replacements.entries()) {
         next = next.split(token).join(value);
       }
+
+      if (relPath === "README.md" || relPath === "README.id.md") {
+        next = next
+          .replace(/^#\s+ProjectKit\s*$/m, `# ${name}`)
+          .replace(
+            /<!--\s*project-description:start\s*-->[\s\S]*?<!--\s*project-description:end\s*-->/g,
+            `<!-- project-description:start -->\n${description}\n<!-- project-description:end -->`,
+          )
+          .replace(
+            /<!--\s*kit-boilerplate-notice:start\s*-->[\s\S]*?<!--\s*kit-boilerplate-notice:end\s*-->\s*/g,
+            "",
+          )
+          .replace(/\n{3,}/g, "\n\n");
+      }
     }
 
     if (next !== original) {

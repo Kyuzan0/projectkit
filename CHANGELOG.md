@@ -20,6 +20,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan ve
 
 - Menyeragamkan sintaks placeholder ke `{{...}}`, memusatkan aturan kanonikal (keamanan, DoD, rilis), serta memperketat parser SemVer, validasi tanggal, lockfile, dan `[YANKED]` di `scripts/sync-version.mjs` dan `scripts/validate-kit.mjs`.
 - Memperbarui target runtime Node.js ke `>=22` dan mem-pin commit SHA pada workflow CI.
+- Menampilkan judul dan deskripsi `ProjectKit` yang bersih pada `README.md` dan `README.id.md` di GitHub dengan penanda komentar HTML agar tetap diganti otomatis oleh `npm run kit:init`.
 
 ### Fixed
 

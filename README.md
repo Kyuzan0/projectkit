@@ -1,14 +1,18 @@
 ![ProjectKit Banner](docs/assets/banner.png)
 
-# {{PROJECT_NAME}}
+# ProjectKit
 
 [![English](https://img.shields.io/badge/Lang-English-2563eb?style=for-the-badge)](README.md) [![Bahasa Indonesia](https://img.shields.io/badge/Bahasa-Indonesia-64748b?style=for-the-badge)](README.id.md)
 
 ![Node.js >= 22](https://img.shields.io/badge/Node.js-%3E%3D22-339933?style=flat-square&logo=node.js&logoColor=white) ![Zero Dependencies](https://img.shields.io/badge/Dependencies-Zero-0ea5e9?style=flat-square) ![Keep a Changelog](https://img.shields.io/badge/Changelog-Keep%20a%20Changelog%201.1.0-f59e0b?style=flat-square) ![SemVer](https://img.shields.io/badge/Versioning-SemVer%202.0.0-6366f1?style=flat-square) ![License](https://img.shields.io/badge/License-MIT-64748b?style=flat-square)
 
-{{PROJECT_DESCRIPTION}}
+<!-- project-description:start -->
+Zero-dependency project starter kit for documentation (`PRD`, `DESIGN`, `ADR`, `Runbook`, `Product/Sprint Backlog`), AI agent governance (`AGENTS.md`), and SemVer changelog sync.
+<!-- project-description:end -->
 
-> **Starting from the boilerplate?** Run `npm run kit:init` or read [docs/PROJECT-KIT.md](docs/PROJECT-KIT.md) to initialize the project name, license, security contact, and changelog.
+<!-- kit-boilerplate-notice:start -->
+> **Using this template?** Click **Use this template** on GitHub (or copy this folder locally), then run `npm run kit:init` to replace the `ProjectKit` title/description, license, security contact, and reset `CHANGELOG.md` for your project (see [docs/PROJECT-KIT.md](docs/PROJECT-KIT.md)).
+<!-- kit-boilerplate-notice:end -->
 
 ## Usage guide
 
