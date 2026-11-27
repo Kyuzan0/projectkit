@@ -1,0 +1,25 @@
+name: Permintaan Fitur
+description: Usulkan fitur baru atau peningkatan untuk proyek.
+title: "[Feat]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Masalah atau kebutuhan
+      description: Masalah apa yang ingin diselesaikan atau peluang apa yang ingin dicapai?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Solusi yang diusulkan
+      description: Gambarkan perilaku atau perubahan yang diharapkan.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatif atau catatan tambahan
+    validations:
+      required: false

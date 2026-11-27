@@ -1,0 +1,10 @@
+# Template CODEOWNERS — sesuaikan handle GitHub (@org/tim atau @username) sebelum diaktifkan.
+# Aktifkan aturan "Require review from Code Owners" pada branch protection main.
+
+# Pemilik default seluruh repositori
+# * @org/core-maintainers
+
+# File keamanan, tata kelola, dan CI memerlukan review khusus
+# /SECURITY.md @org/security-team
+# /.github/workflows/ @org/core-maintainers
+# /docs/adr/ @org/architecture-owners

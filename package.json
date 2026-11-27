@@ -1,0 +1,18 @@
+{
+  "name": "projectkit",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "description": "Starter kit dokumentasi, tata kelola, dan sinkronisasi versi proyek.",
+  "scripts": {
+    "kit:check": "node scripts/validate-kit.mjs && node scripts/sync-version.mjs --check",
+    "kit:check:strict": "node scripts/validate-kit.mjs --strict && node scripts/sync-version.mjs --check",
+    "kit:test": "node --test scripts/__tests__/*.test.mjs",
+    "kit:init": "node scripts/init-project.mjs",
+    "version:check": "node scripts/sync-version.mjs --check",
+    "version:sync": "node scripts/sync-version.mjs --write"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

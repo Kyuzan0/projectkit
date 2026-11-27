@@ -1,0 +1,366 @@
+import fs from "node:fs";
+import path from "node:path";
+import readline from "node:readline/promises";
+import { fileURLToPath } from "node:url";
+import { isValidIsoDate } from "./sync-version.mjs";
+
+const scriptDir = path.dirname(fileURLToPath(import.meta.url));
+const defaultRootDir = path.resolve(scriptDir, "..");
+
+const SEMVER_PATTERN =
+  /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*)?$/;
+
+const SLUG_PATTERN = /^[a-z0-9][a-z0-9._-]*$/;
+
+const TARGET_FILES = [
+  "README.md",
+  "README.id.md",
+  "PRD.md",
+  "DESIGN.md",
+  "AGENTS.md",
+  "SECURITY.md",
+  "LICENSE",
+  "docs/RUNBOOK.md",
+  "docs/planning/BACKLOG.md",
+  "kit.config.json",
+  ".github/ISSUE_TEMPLATE/config.yml",
+];
+
+function slugify(name) {
+  const slug = name
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9._-]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return slug || "my-project";
+}
+
+function getTodayIsoDate() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function detectIndent(raw) {
+  const match = raw.match(/^[ \t]+(?=")/m);
+  return match ? match[0] : "  ";
+}
+
+export function runInitProject(options = {}) {
+  const rootDir = path.resolve(options.rootDir ?? defaultRootDir);
+  const name = options.name?.trim();
+  if (!name) {
+    return {
+      exitCode: 2,
+      logs: [],
+      errors: ["Nama proyek wajib diisi (--name)."],
+    };
+  }
+
+  const slug = (options.slug ?? slugify(name)).trim();
+  if (!SLUG_PATTERN.test(slug)) {
+    return {
+      exitCode: 2,
+      logs: [],
+      errors: [
+        `Slug tidak valid (${slug}). Gunakan huruf kecil, angka, '-', '_', atau '.'.`,
+      ],
+    };
+  }
+
+  const version = (options.version ?? "0.1.0").trim();
+  if (!SEMVER_PATTERN.test(version)) {
+    return {
+      exitCode: 2,
+      logs: [],
+      errors: [`Versi SemVer tidak valid: ${version}`],
+    };
+  }
+
+  const date = (options.date ?? getTodayIsoDate()).trim();
+  if (!isValidIsoDate(date)) {
+    return {
+      exitCode: 2,
+      logs: [],
+      errors: [`Tanggal tidak valid (${date}). Gunakan format YYYY-MM-DD.`],
+    };
+  }
+
+  const description = (options.description ?? `Proyek ${name}.`).trim();
+  const repoUrl = options.repo?.trim() ?? null;
+  const securityContact = options.securityContact?.trim() ?? null;
+  const copyrightHolder = options.copyrightHolder?.trim() ?? null;
+  const resetChangelog = options.resetChangelog !== false;
+  const dryRun = Boolean(options.dryRun);
+  const year = date.slice(0, 4);
+
+  const replacements = new Map([
+    ["{{PROJECT_NAME}}", name],
+    ["{{PROJECT_DESCRIPTION}}", description],
+    ["{{YEAR}}", year],
+    ["{{YYYY-MM-DD}}", date],
+  ]);
+
+  if (repoUrl) replacements.set("{{REPO_URL}}", repoUrl);
+  if (securityContact) replacements.set("{{SECURITY_CONTACT}}", securityContact);
+  if (copyrightHolder) replacements.set("{{COPYRIGHT_HOLDER}}", copyrightHolder);
+
+  const logs = [];
+  const updatedFiles = [];
+
+  for (const relPath of TARGET_FILES) {
+    const absPath = path.join(rootDir, relPath);
+    if (!fs.existsSync(absPath)) continue;
+
+    const original = fs.readFileSync(absPath, "utf8");
+    let next = original;
+
+    if (relPath === "kit.config.json") {
+      try {
+        const cfg = JSON.parse(original);
+        cfg.project = cfg.project ?? {};
+        cfg.project.name = name;
+        cfg.project.slug = slug;
+        if (repoUrl) cfg.project.repositoryUrl = repoUrl;
+        next = `${JSON.stringify(cfg, null, detectIndent(original))}\n`;
+      } catch (error) {
+        return {
+          exitCode: 1,
+          logs,
+          errors: [`Gagal memperbarui kit.config.json: ${error.message}`],
+        };
+      }
+    } else {
+      for (const [token, value] of replacements.entries()) {
+        next = next.split(token).join(value);
+      }
+    }
+
+    if (next !== original) {
+      updatedFiles.push(relPath);
+      if (!dryRun) {
+        fs.writeFileSync(absPath, next, "utf8");
+      }
+    }
+  }
+
+  const pkgPath = path.join(rootDir, "package.json");
+  if (fs.existsSync(pkgPath)) {
+    const pkgRaw = fs.readFileSync(pkgPath, "utf8");
+    try {
+      const pkg = JSON.parse(pkgRaw);
+      pkg.name = slug;
+      pkg.description = description;
+      pkg.version = version;
+      const nextPkg = `${JSON.stringify(pkg, null, detectIndent(pkgRaw))}\n`;
+      if (nextPkg !== pkgRaw) {
+        updatedFiles.push("package.json");
+        if (!dryRun) {
+          fs.writeFileSync(pkgPath, nextPkg, "utf8");
+        }
+      }
+    } catch (error) {
+      return {
+        exitCode: 1,
+        logs,
+        errors: [`Gagal memperbarui package.json: ${error.message}`],
+      };
+    }
+  }
+
+  const lockPath = path.join(rootDir, "package-lock.json");
+  if (fs.existsSync(lockPath)) {
+    const lockRaw = fs.readFileSync(lockPath, "utf8");
+    try {
+      const lock = JSON.parse(lockRaw);
+      lock.name = slug;
+      lock.version = version;
+      if (lock.packages?.[""]) {
+        lock.packages[""].name = slug;
+        lock.packages[""].version = version;
+      }
+      const nextLock = `${JSON.stringify(lock, null, detectIndent(lockRaw))}\n`;
+      if (nextLock !== lockRaw) {
+        updatedFiles.push("package-lock.json");
+        if (!dryRun) {
+          fs.writeFileSync(lockPath, nextLock, "utf8");
+        }
+      }
+    } catch (error) {
+      return {
+        exitCode: 1,
+        logs,
+        errors: [`Gagal memperbarui package-lock.json: ${error.message}`],
+      };
+    }
+  }
+
+  const changelogPath = path.join(rootDir, "CHANGELOG.md");
+  if (resetChangelog) {
+    const linkBase = repoUrl || "{{REPO_URL}}";
+    const freshChangelog = `# Changelog
+
+Semua perubahan penting pada proyek ini dicatat di file ini.
+
+Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan versi mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+<!-- Kategori standar: Added, Changed, Deprecated, Removed, Fixed, Security -->
+
+## [Unreleased]
+
+## [${version}] - ${date}
+
+### Added
+
+- Inisialisasi proyek ${name}.
+
+[unreleased]: ${linkBase}/compare/v${version}...HEAD
+[${version}]: ${linkBase}/releases/tag/v${version}
+`;
+    updatedFiles.push("CHANGELOG.md");
+    if (!dryRun) {
+      fs.writeFileSync(changelogPath, freshChangelog, "utf8");
+    }
+  } else if (fs.existsSync(changelogPath)) {
+    const originalChangelog = fs.readFileSync(changelogPath, "utf8");
+    let nextChangelog = originalChangelog;
+    for (const [token, value] of replacements.entries()) {
+      nextChangelog = nextChangelog.split(token).join(value);
+    }
+    if (nextChangelog !== originalChangelog) {
+      updatedFiles.push("CHANGELOG.md");
+      if (!dryRun) {
+        fs.writeFileSync(changelogPath, nextChangelog, "utf8");
+      }
+    }
+  }
+
+  const modeLabel = dryRun ? "[dry-run] Akan memperbarui" : "Berhasil memperbarui";
+  logs.push(`${modeLabel} ${updatedFiles.length} file: ${updatedFiles.join(", ")}`);
+  logs.push("Langkah berikutnya: jalankan `npm run kit:check` dan `npm run kit:check:strict`.");
+
+  return { exitCode: 0, logs, errors: [], updatedFiles };
+}
+
+function parseCliArgs(argv) {
+  const opts = {
+    resetChangelog: true,
+    dryRun: false,
+    rootDir: defaultRootDir,
+    help: false,
+  };
+
+  const valueFlags = new Map([
+    ["--name", "name"],
+    ["--slug", "slug"],
+    ["--description", "description"],
+    ["--repo", "repo"],
+    ["--security-contact", "securityContact"],
+    ["--copyright-holder", "copyrightHolder"],
+    ["--version", "version"],
+    ["--date", "date"],
+    ["--root", "rootDir"],
+  ]);
+
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === "--help" || arg === "-h") {
+      opts.help = true;
+    } else if (arg === "--dry-run") {
+      opts.dryRun = true;
+    } else if (arg === "--reset-changelog") {
+      opts.resetChangelog = true;
+    } else if (arg === "--no-reset-changelog") {
+      opts.resetChangelog = false;
+    } else if (valueFlags.has(arg)) {
+      const next = argv[i + 1];
+      if (!next || next.startsWith("--")) {
+        return { error: `Flag ${arg} membutuhkan nilai.` };
+      }
+      opts[valueFlags.get(arg)] = next;
+      i += 1;
+    } else {
+      return { error: `Argumen tidak dikenal: ${arg}` };
+    }
+  }
+
+  return opts;
+}
+
+function printHelp() {
+  console.log(`Penggunaan: node scripts/init-project.mjs [opsi]
+
+Opsi:
+  --name <nama>               Nama proyek (wajib pada mode non-interaktif)
+  --slug <slug>               Slug paket (default: turunan --name)
+  --description <teks>        Deskripsi singkat proyek
+  --repo <url>                URL repositori (mis. https://github.com/org/repo)
+  --security-contact <teks>   Email atau kanal pelaporan keamanan
+  --copyright-holder <nama>   Pemegang hak cipta untuk LICENSE
+  --version <X.Y.Z>           Versi awal (default: 0.1.0)
+  --date <YYYY-MM-DD>         Tanggal inisialisasi (default: hari ini)
+  --no-reset-changelog        Jangan reset CHANGELOG.md
+  --dry-run                   Tampilkan ringkasan tanpa menulis file
+  --root <dir>                Direktori akar proyek
+  -h, --help                  Tampilkan bantuan ini`);
+}
+
+async function promptMissingOptions(opts) {
+  const rl = readline.createInterface({
+    input: process.stdin,
+    output: process.stdout,
+  });
+  try {
+    const ask = async (label, fallback = "") => {
+      const suffix = fallback ? ` [${fallback}]` : "";
+      const answer = (await rl.question(`${label}${suffix}: `)).trim();
+      return answer || fallback;
+    };
+
+    opts.name = await ask("Nama proyek");
+    if (!opts.slug && opts.name) {
+      opts.slug = await ask("Slug paket", slugify(opts.name));
+    }
+    if (!opts.description && opts.name) {
+      opts.description = await ask("Deskripsi singkat", `Proyek ${opts.name}.`);
+    }
+    if (!opts.repo) {
+      opts.repo = (await ask("URL repositori (opsional)")) || undefined;
+    }
+    if (!opts.securityContact) {
+      opts.securityContact = (await ask("Kontak keamanan (opsional)")) || undefined;
+    }
+    if (!opts.copyrightHolder) {
+      opts.copyrightHolder = (await ask("Pemegang hak cipta LICENSE (opsional)")) || undefined;
+    }
+  } finally {
+    rl.close();
+  }
+}
+
+const isDirectRun =
+  process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+
+if (isDirectRun) {
+  const opts = parseCliArgs(process.argv.slice(2));
+  if (opts.help) {
+    printHelp();
+    process.exit(0);
+  }
+  if (opts.error) {
+    console.error(opts.error);
+    process.exit(2);
+  }
+
+  if (!opts.name && process.stdin.isTTY) {
+    await promptMissingOptions(opts);
+  }
+
+  const result = runInitProject(opts);
+  for (const line of result.logs) console.log(line);
+  for (const err of result.errors) console.error(err);
+
+  process.exit(result.exitCode);
+}

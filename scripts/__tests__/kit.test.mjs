@@ -1,0 +1,690 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+
+import { runInitProject } from "../init-project.mjs";
+import {
+  compareSemver,
+  isValidIsoDate,
+  parseChangelog,
+  runSyncVersion,
+} from "../sync-version.mjs";
+import { runValidateKit } from "../validate-kit.mjs";
+
+const testDir = path.dirname(fileURLToPath(import.meta.url));
+const repoRoot = path.resolve(testDir, "../..");
+
+function createTempDir(prefix = "projectkit-test-") {
+  return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+}
+
+function writeFixtureFile(baseDir, relPath, content) {
+  const fullPath = path.join(baseDir, relPath);
+  fs.mkdirSync(path.dirname(fullPath), { recursive: true });
+  fs.writeFileSync(fullPath, content, "utf8");
+}
+
+function createSyntheticBoilerplate(destDir) {
+  const config = {
+    version: 1,
+    project: {
+      name: "{{PROJECT_NAME}}",
+      slug: "projectkit",
+      repositoryUrl: "{{REPO_URL}}",
+    },
+    validation: {
+      requiredFiles: [
+        "README.md",
+        "README.id.md",
+        "PRD.md",
+        "DESIGN.md",
+        "CHANGELOG.md",
+        "AGENTS.md",
+        "CONTRIBUTING.md",
+        "SECURITY.md",
+        "LICENSE",
+        "docs/RELEASE-CHECKLIST.md",
+        "docs/adr/README.md",
+        "docs/adr/0000-template.md",
+        "docs/planning/README.md",
+        "docs/planning/BACKLOG.md",
+        "docs/planning/sprints/00-template.md",
+        "docs/RUNBOOK.md",
+        ".github/pull_request_template.md",
+      ],
+      headingRules: {
+        "README.md": ["^#\\s+.+"],
+        "README.id.md": ["^#\\s+.+"],
+        "PRD.md": [
+          "^#\\s+PRD\\b",
+          "^##\\s+.*(Kebutuhan fungsional|Functional requirements)",
+          "^##\\s+.*(Metrik keberhasilan|Success metrics)",
+        ],
+        "DESIGN.md": [
+          "^#\\s+Design\\b",
+          "^##\\s+.*(Arsitektur sistem|System architecture)",
+          "^##\\s+.*(Keamanan dan privasi|Security and privacy)",
+        ],
+        "CHANGELOG.md": ["^#\\s+Changelog\\b", "^##\\s+\\[Unreleased\\]"],
+        "AGENTS.md": [
+          "^#\\s+AGENTS",
+          "^##\\s+.*(Perintah kerja|Commands)",
+          "^##\\s+.*(Batas kerja|Boundaries)",
+        ],
+        "CONTRIBUTING.md": ["^#\\s+"],
+        "SECURITY.md": ["^#\\s+"],
+        "docs/RELEASE-CHECKLIST.md": ["^#\\s+"],
+        "docs/adr/0000-template.md": ["^#\\s+ADR-0000"],
+        "docs/planning/README.md": ["^#\\s+"],
+        "docs/planning/BACKLOG.md": ["^#\\s+"],
+        "docs/planning/sprints/00-template.md": ["^#\\s+Sprint"],
+        "docs/RUNBOOK.md": ["^#\\s+"],
+      },
+      placeholderScanFiles: [
+        "README.md",
+        "README.id.md",
+        "PRD.md",
+        "DESIGN.md",
+        "AGENTS.md",
+        "SECURITY.md",
+        "LICENSE",
+        "docs/planning/BACKLOG.md",
+        "docs/RUNBOOK.md",
+        "kit.config.json",
+      ],
+      criticalPlaceholders: [
+        "{{PROJECT_NAME}}",
+        "{{SECURITY_CONTACT}}",
+        "{{REPO_URL}}",
+        "{{COPYRIGHT_HOLDER}}",
+        "{{YEAR}}",
+      ],
+      secretScan: {
+        enabled: true,
+        ignoredDirectories: [
+          ".git",
+          "node_modules",
+          "dist",
+          "build",
+          "coverage",
+          ".next",
+          ".turbo",
+        ],
+        ignoredPaths: ["scripts/validate-kit.mjs", "scripts/__tests__"],
+      },
+    },
+    versionSync: {
+      enabled: true,
+      changelog: "CHANGELOG.md",
+      syncLockfile: true,
+      ignoredDirectories: [
+        ".git",
+        ".next",
+        ".nuxt",
+        ".output",
+        ".pnpm-store",
+        ".svelte-kit",
+        ".turbo",
+        ".venv",
+        ".vercel",
+        "__fixtures__",
+        "build",
+        "coverage",
+        "dist",
+        "examples",
+        "fixtures",
+        "node_modules",
+        "out",
+        "storybook-static",
+        "target",
+        "tmp",
+        "vendor",
+        "venv",
+      ],
+      ignoredPaths: [],
+    },
+  };
+
+  writeFixtureFile(destDir, "kit.config.json", `${JSON.stringify(config, null, 2)}\n`);
+  writeFixtureFile(
+    destDir,
+    "package.json",
+    `${JSON.stringify({ name: "projectkit", version: "0.1.0", private: true }, null, 2)}\n`,
+  );
+  writeFixtureFile(
+    destDir,
+    "README.md",
+    "# {{PROJECT_NAME}}\n\n[Bahasa Indonesia](README.id.md)\n\n{{PROJECT_DESCRIPTION}}\n",
+  );
+  writeFixtureFile(
+    destDir,
+    "README.id.md",
+    "# {{PROJECT_NAME}}\n\n[English](README.md)\n\n{{PROJECT_DESCRIPTION}}\n",
+  );
+  writeFixtureFile(
+    destDir,
+    "PRD.md",
+    "# PRD — {{PROJECT_NAME}}\n\nTerakhir diperbarui: {{YYYY-MM-DD}}\nPemilik: TBD\n\n## 7. Kebutuhan fungsional\n\n{{FR}}\n\n## 9. Metrik keberhasilan\n\nTBD\n",
+  );
+  writeFixtureFile(
+    destDir,
+    "DESIGN.md",
+    "# Design — {{PROJECT_NAME}}\n\nTerakhir diperbarui: {{YYYY-MM-DD}}\n\n## 5. Arsitektur sistem\n\n{{Arch}}\n\n## 9. Keamanan dan privasi\n\n{{Sec}}\n",
+  );
+  writeFixtureFile(
+    destDir,
+    "AGENTS.md",
+    "# AGENTS.md — {{PROJECT_NAME}}\n\n## Perintah kerja\n\n`npm run kit:check`\n\n## Batas kerja (Boundaries)\n\n{{Rules}}\n",
+  );
+  writeFixtureFile(destDir, "CONTRIBUTING.md", "# Panduan Kontribusi\n\nOK\n");
+  writeFixtureFile(
+    destDir,
+    "SECURITY.md",
+    "# Kebijakan Keamanan\n\nKontak: **{{SECURITY_CONTACT}}**\n",
+  );
+  writeFixtureFile(
+    destDir,
+    "LICENSE",
+    "MIT License\n\nCopyright (c) {{YEAR}} {{COPYRIGHT_HOLDER}}\n",
+  );
+  writeFixtureFile(
+    destDir,
+    "CHANGELOG.md",
+    "# Changelog\n\n## [Unreleased]\n\n## [0.1.0] - 2026-09-25\n\n### Added\n\n- Init.\n",
+  );
+  writeFixtureFile(destDir, "docs/RELEASE-CHECKLIST.md", "# Checklist Rilis\n\nOK\n");
+  writeFixtureFile(
+    destDir,
+    "docs/RUNBOOK.md",
+    "# Runbook Operasional — {{PROJECT_NAME}}\n\nKontak: {{SECURITY_CONTACT}}\n",
+  );
+  writeFixtureFile(destDir, "docs/adr/README.md", "# ADR\n\nOK\n");
+  writeFixtureFile(destDir, "docs/adr/0000-template.md", "# ADR-0000 — {{Judul}}\n");
+  writeFixtureFile(
+    destDir,
+    "docs/planning/README.md",
+    "# Perencanaan Sprint & Backlog\n\nOK\n",
+  );
+  writeFixtureFile(
+    destDir,
+    "docs/planning/BACKLOG.md",
+    "# Product Backlog — {{PROJECT_NAME}}\n\n| Terakhir diperbarui | {{YYYY-MM-DD}} |\n| Pemilik | TBD |\n\n{{Item}}\n",
+  );
+  writeFixtureFile(
+    destDir,
+    "docs/planning/sprints/00-template.md",
+    "# Sprint 00 — {{Judul}}\n",
+  );
+  writeFixtureFile(destDir, ".github/pull_request_template.md", "## Ringkasan\n");
+  writeFixtureFile(
+    destDir,
+    ".github/ISSUE_TEMPLATE/config.yml",
+    "blank_issues_enabled: false\ncontact_links:\n  - name: Security\n    url: {{REPO_URL}}/security/advisories/new\n    about: SECURITY.md\n",
+  );
+}
+
+function runCli(scriptRelPath, args, cwd = repoRoot) {
+  return spawnSync(process.execPath, [path.join(repoRoot, scriptRelPath), ...args], {
+    cwd,
+    encoding: "utf8",
+  });
+}
+
+test("workspace sanity: current repository passes default validate-kit and sync-version --check", () => {
+  const valRes = runValidateKit({ rootDir: repoRoot });
+  assert.equal(valRes.exitCode, 0, valRes.errors.join("\n"));
+
+  const syncRes = runSyncVersion({ rootDir: repoRoot, mode: "check" });
+  assert.equal(syncRes.exitCode, 0, syncRes.errors.join("\n"));
+});
+
+test("validate-kit: boilerplate fixture passes default mode and fails --strict", () => {
+  const tmpDir = createTempDir();
+  try {
+    createSyntheticBoilerplate(tmpDir);
+
+    const defaultRes = runValidateKit({ rootDir: tmpDir });
+    assert.equal(defaultRes.exitCode, 0, defaultRes.errors.join("\n"));
+    assert.ok(defaultRes.warnings.length > 0);
+
+    const strictRes = runValidateKit({ rootDir: tmpDir, strict: true });
+    assert.equal(strictRes.exitCode, 1);
+    assert.match(strictRes.errors.join("\n"), /--strict/);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test("validate-kit: adapted project with English/reordered headings passes --strict, fails --no-tbd if TBD remains", () => {
+  const tmpDir = createTempDir();
+  try {
+    createSyntheticBoilerplate(tmpDir);
+    const initRes = runInitProject({
+      rootDir: tmpDir,
+      name: "Acme Billing",
+      slug: "acme-billing",
+      description: "Sistem penagihan otomatis.",
+      repo: "https://github.com/acme/billing",
+      securityContact: "security@acme.test",
+      copyrightHolder: "Acme Corp",
+      date: "2026-11-27",
+    });
+    assert.equal(initRes.exitCode, 0, initRes.errors.join("\n"));
+
+    for (const rel of [
+      "PRD.md",
+      "DESIGN.md",
+      "AGENTS.md",
+      "docs/RUNBOOK.md",
+      "docs/planning/BACKLOG.md",
+    ]) {
+      const p = path.join(tmpDir, rel);
+      const raw = fs.readFileSync(p, "utf8");
+      const cleaned = raw.replace(/\{\{[^{}\n]+\}\}/g, "Terisi");
+      fs.writeFileSync(p, cleaned, "utf8");
+    }
+
+    fs.writeFileSync(
+      path.join(tmpDir, "PRD.md"),
+      "# PRD — Acme Billing\n\nPemilik: TBD\n\n## 1. Functional requirements\n\n- FR-001\n\n## 2. Success metrics\n\n- M-01\n",
+      "utf8",
+    );
+    fs.writeFileSync(
+      path.join(tmpDir, "DESIGN.md"),
+      "# Design — Acme Billing\n\n## 1. System architecture\n\nOK\n\n## 2. Security and privacy\n\nOK\n",
+      "utf8",
+    );
+
+    for (const readmeName of ["README.md", "README.id.md"]) {
+      fs.appendFileSync(
+        path.join(tmpDir, readmeName),
+        "\nContoh inline `{{NOT_A_PLACEHOLDER}}`.\n\n```md\n{{ALSO_IGNORED}}\n```\n",
+        "utf8",
+      );
+    }
+
+    const strictPass = runValidateKit({ rootDir: tmpDir, strict: true });
+    assert.equal(strictPass.exitCode, 0, strictPass.errors.join("\n"));
+
+    const noTbdFail = runValidateKit({
+      rootDir: tmpDir,
+      strict: true,
+      noTbd: true,
+    });
+    assert.equal(noTbdFail.exitCode, 1);
+    assert.match(noTbdFail.errors.join("\n"), /--no-tbd/);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test("validate-kit: secret scan detects private key header and unknown CLI flag exits 2", () => {
+  const tmpDir = createTempDir();
+  try {
+    createSyntheticBoilerplate(tmpDir);
+    const pemStart = ["-----BEGIN", " RSA ", "PRIVATE KEY-----"].join("");
+    fs.writeFileSync(path.join(tmpDir, "leak.txt"), `${pemStart}\nabc\n`, "utf8");
+
+    const res = runValidateKit({ rootDir: tmpDir });
+    assert.equal(res.exitCode, 1);
+    assert.match(res.errors.join("\n"), /Private Key PEM/);
+    assert.match(res.errors.join("\n"), /leak\.txt:1/);
+
+    const cliErr = runCli("scripts/validate-kit.mjs", ["--bogus"]);
+    assert.equal(cliErr.status, 2);
+
+    const cliHelp = runCli("scripts/validate-kit.mjs", ["--help"]);
+    assert.equal(cliHelp.status, 0);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test("validate-kit: detects GitHub token, AWS key, and handles invalid headingRules regex gracefully", () => {
+  const tmpDir = createTempDir();
+  try {
+    createSyntheticBoilerplate(tmpDir);
+
+    const ghToken = ["ghp", "_", "a".repeat(36)].join("");
+    const awsKey = ["AK", "IA", "0".repeat(16)].join("");
+    writeFixtureFile(tmpDir, "secrets.env.bak", `TOKEN=${ghToken}\nAWS=${awsKey}\n`);
+
+    const cfgPath = path.join(tmpDir, "kit.config.json");
+    const cfg = JSON.parse(fs.readFileSync(cfgPath, "utf8"));
+    cfg.validation.headingRules["README.md"] = ["[invalid-regex"];
+    fs.writeFileSync(cfgPath, `${JSON.stringify(cfg, null, 2)}\n`, "utf8");
+
+    const res = runValidateKit({ rootDir: tmpDir });
+    assert.equal(res.exitCode, 1);
+    const errText = res.errors.join("\n");
+    assert.match(errText, /GitHub Token/);
+    assert.match(errText, /AWS Access Key ID/);
+    assert.match(errText, /Pola regex headingRules tidak valid/);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test("sync-version: syncs monorepo package.json and package-lock.json symmetrically, ignores fixtures, preserves indent", () => {
+  const tmpDir = createTempDir();
+  try {
+    createSyntheticBoilerplate(tmpDir);
+
+    fs.writeFileSync(
+      path.join(tmpDir, "CHANGELOG.md"),
+      "# Changelog\n\n## [Unreleased]\n\n## [1.2.3] - 2026-11-27\n\n### Added\n\n- Rilis.\n",
+      "utf8",
+    );
+
+    fs.mkdirSync(path.join(tmpDir, "packages/app"), { recursive: true });
+    fs.writeFileSync(
+      path.join(tmpDir, "packages/app/package.json"),
+      '{\n    "name": "@acme/app",\n    "version": "0.1.0"\n}\n',
+      "utf8",
+    );
+
+    fs.mkdirSync(path.join(tmpDir, "fixtures/demo"), { recursive: true });
+    fs.writeFileSync(
+      path.join(tmpDir, "fixtures/demo/package.json"),
+      '{"name":"demo","version":"9.9.9"}\n',
+      "utf8",
+    );
+    fs.mkdirSync(path.join(tmpDir, "examples/sample"), { recursive: true });
+    fs.writeFileSync(
+      path.join(tmpDir, "examples/sample/package.json"),
+      '{"name":"sample","version":"8.8.8"}\n',
+      "utf8",
+    );
+
+    fs.writeFileSync(
+      path.join(tmpDir, "package-lock.json"),
+      `${JSON.stringify(
+        {
+          name: "projectkit",
+          version: "0.1.0",
+          lockfileVersion: 3,
+          packages: {
+            "": { name: "projectkit", version: "0.1.0" },
+            "packages/app": { name: "@acme/app", version: "0.1.0" },
+          },
+        },
+        null,
+        2,
+      )}\n`,
+      "utf8",
+    );
+
+    const checkBefore = runSyncVersion({ rootDir: tmpDir, mode: "check" });
+    assert.equal(checkBefore.exitCode, 1);
+    assert.match(checkBefore.errors.join("\n"), /package\.json/);
+    assert.match(checkBefore.errors.join("\n"), /packages\/app\/package\.json/);
+    assert.match(checkBefore.errors.join("\n"), /package-lock\.json/);
+
+    const writeRes = runSyncVersion({ rootDir: tmpDir, mode: "write" });
+    assert.equal(writeRes.exitCode, 0, writeRes.errors.join("\n"));
+
+    const appPkgRaw = fs.readFileSync(
+      path.join(tmpDir, "packages/app/package.json"),
+      "utf8",
+    );
+    assert.match(appPkgRaw, /\n    "version": "1\.2\.3"/);
+
+    const lock = JSON.parse(
+      fs.readFileSync(path.join(tmpDir, "package-lock.json"), "utf8"),
+    );
+    assert.equal(lock.version, "1.2.3");
+    assert.equal(lock.packages[""].version, "1.2.3");
+    assert.equal(lock.packages["packages/app"].version, "1.2.3");
+
+    assert.equal(
+      JSON.parse(fs.readFileSync(path.join(tmpDir, "fixtures/demo/package.json"), "utf8"))
+        .version,
+      "9.9.9",
+    );
+
+    const checkAfter = runSyncVersion({ rootDir: tmpDir, mode: "check" });
+    assert.equal(checkAfter.exitCode, 0, checkAfter.errors.join("\n"));
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test("sync-version: strict changelog parser, SemVer ordering, [YANKED], and edge cases", () => {
+  assert.equal(isValidIsoDate("2026-02-28"), true);
+  assert.equal(isValidIsoDate("2026-02-31"), false);
+  assert.ok(compareSemver("1.0.0", "1.0.0-alpha.1") > 0);
+  assert.ok(compareSemver("1.0.0-beta", "1.0.0-alpha.1") > 0);
+
+  assert.ok(parseChangelog("## [01.02.03] - 2026-11-27").errors.length > 0);
+  assert.ok(parseChangelog("## [1.0.0-..] - 2026-11-27").errors.length > 0);
+  assert.ok(parseChangelog("## [v1.0.0] - 2026-11-27").errors.length > 0);
+  assert.ok(parseChangelog("## [1.0.0] - 2026-02-31").errors.length > 0);
+
+  assert.ok(
+    parseChangelog("## [1.0.0] - 2026-11-27\n## [Unreleased]").errors.length > 0,
+  );
+  assert.ok(
+    parseChangelog("## [Unreleased]\n## [Unreleased]\n## [1.0.0] - 2026-11-27").errors
+      .length > 0,
+  );
+
+  assert.ok(
+    parseChangelog("## [Unreleased]\n## [1.0.0] - 2026-11-27\n## [1.0.0] - 2026-11-26")
+      .errors.length > 0,
+  );
+  assert.ok(
+    parseChangelog("## [Unreleased]\n## [1.0.0] - 2026-11-26\n## [1.1.0] - 2026-11-27")
+      .errors.length > 0,
+  );
+
+  const withCodeBlock = parseChangelog(
+    "# Changelog\n\n```markdown\n## [9.9.9] - 2099-01-01\n```\n\n## [Unreleased]\n\n## [0.2.0] - 2026-11-27\n",
+  );
+  assert.equal(withCodeBlock.errors.length, 0);
+  assert.equal(withCodeBlock.canonicalVersion, "0.2.0");
+
+  const yankedTop = parseChangelog(
+    "## [Unreleased]\n## [0.3.0] - 2026-11-27 [YANKED]\n## [0.2.0] - 2026-11-20\n",
+  );
+  assert.equal(yankedTop.errors.length, 0);
+  assert.equal(yankedTop.canonicalVersion, "0.2.0");
+  assert.equal(yankedTop.warnings.length, 1);
+
+  const allYanked = parseChangelog(
+    "## [Unreleased]\n## [0.3.0] - 2026-11-27 [YANKED]\n",
+  );
+  assert.ok(allYanked.errors.length > 0);
+
+  const tmpDir = createTempDir();
+  try {
+    createSyntheticBoilerplate(tmpDir);
+    fs.writeFileSync(
+      path.join(tmpDir, "package.json"),
+      '{"name":"no-version","private":true}\n',
+      "utf8",
+    );
+    const noVerRes = runSyncVersion({ rootDir: tmpDir, mode: "check" });
+    assert.equal(noVerRes.exitCode, 1);
+
+    const cfg = JSON.parse(fs.readFileSync(path.join(tmpDir, "kit.config.json"), "utf8"));
+    cfg.versionSync.enabled = false;
+    fs.writeFileSync(
+      path.join(tmpDir, "kit.config.json"),
+      `${JSON.stringify(cfg, null, 2)}\n`,
+      "utf8",
+    );
+    const disabledRes = runSyncVersion({ rootDir: tmpDir, mode: "check" });
+    assert.equal(disabledRes.exitCode, 0);
+
+    const cliErr = runCli("scripts/sync-version.mjs", ["--unknown"]);
+    assert.equal(cliErr.status, 2);
+
+    const cliConflict = runCli("scripts/sync-version.mjs", ["--check", "--write"]);
+    assert.equal(cliConflict.status, 2);
+
+    const cliHelp = runCli("scripts/sync-version.mjs", ["--help"]);
+    assert.equal(cliHelp.status, 0);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test("init-project: dry-run makes no edits, full run bootstraps project cleanly", () => {
+  const tmpDir = createTempDir();
+  try {
+    createSyntheticBoilerplate(tmpDir);
+    const readmeBefore = fs.readFileSync(path.join(tmpDir, "README.md"), "utf8");
+
+    const dryRes = runInitProject({
+      rootDir: tmpDir,
+      name: "Acme Billing",
+      dryRun: true,
+    });
+    assert.equal(dryRes.exitCode, 0);
+    assert.equal(
+      fs.readFileSync(path.join(tmpDir, "README.md"), "utf8"),
+      readmeBefore,
+    );
+
+    const initRes = runInitProject({
+      rootDir: tmpDir,
+      name: "Acme Billing",
+      slug: "acme-billing",
+      description: "Sistem penagihan",
+      repo: "https://github.com/acme/billing",
+      securityContact: "security@acme.test",
+      copyrightHolder: "Acme Corp",
+      date: "2026-11-27",
+    });
+    assert.equal(initRes.exitCode, 0, initRes.errors.join("\n"));
+
+    const pkg = JSON.parse(fs.readFileSync(path.join(tmpDir, "package.json"), "utf8"));
+    assert.equal(pkg.name, "acme-billing");
+    assert.equal(pkg.description, "Sistem penagihan");
+    assert.equal(pkg.version, "0.1.0");
+
+    const readmeEn = fs.readFileSync(path.join(tmpDir, "README.md"), "utf8");
+    assert.match(readmeEn, /^# Acme Billing/m);
+    assert.match(readmeEn, /Sistem penagihan/);
+    assert.match(readmeEn, /README\.id\.md/);
+
+    const readmeId = fs.readFileSync(path.join(tmpDir, "README.id.md"), "utf8");
+    assert.match(readmeId, /^# Acme Billing/m);
+    assert.match(readmeId, /Sistem penagihan/);
+    assert.match(readmeId, /README\.md/);
+
+    assert.match(
+      fs.readFileSync(path.join(tmpDir, "LICENSE"), "utf8"),
+      /Copyright \(c\) 2026 Acme Corp/,
+    );
+    assert.match(
+      fs.readFileSync(path.join(tmpDir, "SECURITY.md"), "utf8"),
+      /security@acme\.test/,
+    );
+    assert.match(
+      fs.readFileSync(path.join(tmpDir, "CHANGELOG.md"), "utf8"),
+      /## \[0\.1\.0\] - 2026-11-27/,
+    );
+    assert.match(
+      fs.readFileSync(path.join(tmpDir, ".github/ISSUE_TEMPLATE/config.yml"), "utf8"),
+      /https:\/\/github\.com\/acme\/billing\/security\/advisories\/new/,
+    );
+    const backlogContent = fs.readFileSync(
+      path.join(tmpDir, "docs/planning/BACKLOG.md"),
+      "utf8",
+    );
+    assert.match(backlogContent, /^# Product Backlog — Acme Billing/m);
+    assert.match(backlogContent, /2026-11-27/);
+
+    const cfg = JSON.parse(fs.readFileSync(path.join(tmpDir, "kit.config.json"), "utf8"));
+    assert.equal(cfg.project.name, "Acme Billing");
+    assert.equal(cfg.project.slug, "acme-billing");
+    assert.equal(cfg.project.repositoryUrl, "https://github.com/acme/billing");
+
+    const valRes = runValidateKit({ rootDir: tmpDir });
+    assert.equal(valRes.exitCode, 0, valRes.errors.join("\n"));
+
+    const syncRes = runSyncVersion({ rootDir: tmpDir, mode: "check" });
+    assert.equal(syncRes.exitCode, 0, syncRes.errors.join("\n"));
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test("init-project: handles quotes in name, --no-reset-changelog, package-lock sync, and CLI validation", () => {
+  const tmpDir = createTempDir();
+  try {
+    createSyntheticBoilerplate(tmpDir);
+    writeFixtureFile(
+      tmpDir,
+      "CHANGELOG.md",
+      "# Changelog\n\n## [Unreleased]\n\n## [0.2.0] - 2026-10-01\n\n### Added\n\n- Existing entry.\n\n[unreleased]: {{REPO_URL}}/compare/v0.2.0...HEAD\n",
+    );
+    writeFixtureFile(
+      tmpDir,
+      "package-lock.json",
+      `${JSON.stringify(
+        {
+          name: "projectkit",
+          version: "0.1.0",
+          lockfileVersion: 3,
+          packages: { "": { name: "projectkit", version: "0.1.0" } },
+        },
+        null,
+        2,
+      )}\n`,
+    );
+
+    const res = runInitProject({
+      rootDir: tmpDir,
+      name: 'Acme "Pro" Billing',
+      slug: "acme-pro-billing",
+      repo: "https://github.com/acme/pro",
+      version: "0.2.0",
+      date: "2026-11-28",
+      resetChangelog: false,
+    });
+    assert.equal(res.exitCode, 0, res.errors.join("\n"));
+
+    const cfg = JSON.parse(fs.readFileSync(path.join(tmpDir, "kit.config.json"), "utf8"));
+    assert.equal(cfg.project.name, 'Acme "Pro" Billing');
+    assert.equal(cfg.project.slug, "acme-pro-billing");
+
+    const changelog = fs.readFileSync(path.join(tmpDir, "CHANGELOG.md"), "utf8");
+    assert.match(changelog, /Existing entry\./);
+    assert.match(changelog, /https:\/\/github\.com\/acme\/pro\/compare\/v0\.2\.0\.\.\.HEAD/);
+
+    const lock = JSON.parse(
+      fs.readFileSync(path.join(tmpDir, "package-lock.json"), "utf8"),
+    );
+    assert.equal(lock.name, "acme-pro-billing");
+    assert.equal(lock.version, "0.2.0");
+    assert.equal(lock.packages[""].name, "acme-pro-billing");
+    assert.equal(lock.packages[""].version, "0.2.0");
+
+    assert.equal(runInitProject({ rootDir: tmpDir, name: "" }).exitCode, 2);
+    assert.equal(
+      runInitProject({ rootDir: tmpDir, name: "Valid", slug: "INVALID_SLUG" }).exitCode,
+      2,
+    );
+    assert.equal(
+      runInitProject({ rootDir: tmpDir, name: "Valid", version: "01.0.0" }).exitCode,
+      2,
+    );
+    assert.equal(
+      runInitProject({ rootDir: tmpDir, name: "Valid", date: "2026-02-31" }).exitCode,
+      2,
+    );
+
+    const cliErr = runCli("scripts/init-project.mjs", ["--unknown"]);
+    assert.equal(cliErr.status, 2);
+    const cliHelp = runCli("scripts/init-project.mjs", ["--help"]);
+    assert.equal(cliHelp.status, 0);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

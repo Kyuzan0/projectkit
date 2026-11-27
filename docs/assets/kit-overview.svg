@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 360" width="960" height="360" role="img" aria-label="ProjectKit Architecture and Governance Map">
+  <defs>
+    <style>
+      .heading { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 16px; font-weight: 700; fill: #F8FAFC; }
+      .card-title { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 13px; font-weight: 700; fill: #F8FAFC; }
+      .item { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; fill: #CBD5E1; }
+      .bar-title { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 12.5px; font-weight: 700; fill: #E2E8F0; }
+      .pill-text { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; fill: #38BDF8; }
+    </style>
+  </defs>
+
+  <rect x="1" y="1" width="958" height="358" rx="16" fill="#0B1120" stroke="#1E293B" stroke-width="2"/>
+
+  <text x="480" y="38" text-anchor="middle" class="heading">ProjectKit Architecture &amp; Governance Map</text>
+
+  <!-- Pillar 1: Product & Design -->
+  <g transform="translate(32, 60)">
+    <rect width="210" height="176" rx="12" fill="#111827" stroke="#1F2937" stroke-width="1.5"/>
+    <rect width="210" height="4" rx="2" fill="#38BDF8"/>
+    <text x="18" y="34" class="card-title">Product &amp; Design</text>
+    <text x="18" y="66" class="item">• PRD.md</text>
+    <text x="18" y="92" class="item">• DESIGN.md</text>
+    <text x="18" y="118" class="item">• docs/adr/</text>
+    <text x="18" y="144" class="item">• docs/planning/</text>
+  </g>
+
+  <!-- Pillar 2: Governance & Security -->
+  <g transform="translate(260, 60)">
+    <rect width="210" height="176" rx="12" fill="#111827" stroke="#1F2937" stroke-width="1.5"/>
+    <rect width="210" height="4" rx="2" fill="#6366F1"/>
+    <text x="18" y="34" class="card-title">Governance &amp; Security</text>
+    <text x="18" y="66" class="item">• AGENTS.md</text>
+    <text x="18" y="92" class="item">• CONTRIBUTING.md</text>
+    <text x="18" y="118" class="item">• SECURITY.md</text>
+    <text x="18" y="144" class="item">• LICENSE</text>
+  </g>
+
+  <!-- Pillar 3: GitHub & CI -->
+  <g transform="translate(490, 60)">
+    <rect width="210" height="176" rx="12" fill="#111827" stroke="#1F2937" stroke-width="1.5"/>
+    <rect width="210" height="4" rx="2" fill="#10B981"/>
+    <text x="18" y="34" class="card-title">GitHub &amp; CI</text>
+    <text x="18" y="66" class="item">• project-health.yml</text>
+    <text x="18" y="92" class="item">• CODEOWNERS</text>
+    <text x="18" y="118" class="item">• dependabot.yml</text>
+    <text x="18" y="144" class="item">• PR &amp; Issue Templates</text>
+  </g>
+
+  <!-- Pillar 4: Release & Ops -->
+  <g transform="translate(718, 60)">
+    <rect width="210" height="176" rx="12" fill="#111827" stroke="#1F2937" stroke-width="1.5"/>
+    <rect width="210" height="4" rx="2" fill="#F59E0B"/>
+    <text x="18" y="34" class="card-title">Release &amp; Ops</text>
+    <text x="18" y="66" class="item">• CHANGELOG.md</text>
+    <text x="18" y="92" class="item">• RELEASE-CHECKLIST.md</text>
+    <text x="18" y="118" class="item">• docs/RUNBOOK.md</text>
+    <text x="18" y="144" class="item">• .env.example</text>
+  </g>
+
+  <!-- Vertical Connectors -->
+  <line x1="137" y1="236" x2="137" y2="266" stroke="#334155" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <line x1="365" y1="236" x2="365" y2="266" stroke="#334155" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <line x1="595" y1="236" x2="595" y2="266" stroke="#334155" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <line x1="823" y1="236" x2="823" y2="266" stroke="#334155" stroke-width="1.5" stroke-dasharray="4 3"/>
+
+  <!-- Bottom Foundation Bar -->
+  <g transform="translate(32, 266)">
+    <rect width="896" height="68" rx="12" fill="#0F172A" stroke="#334155" stroke-width="1.5"/>
+    <text x="448" y="25" text-anchor="middle" class="bar-title">Zero-Dependency Automation Layer (Node.js &gt;= 22)</text>
+
+    <g transform="translate(88, 36)">
+      <rect width="128" height="22" rx="6" fill="#1E293B" stroke="#334155" stroke-width="1"/>
+      <text x="64" y="15" text-anchor="middle" class="pill-text">kit.config.json</text>
+    </g>
+    <g transform="translate(232, 36)">
+      <rect width="138" height="22" rx="6" fill="#1E293B" stroke="#334155" stroke-width="1"/>
+      <text x="69" y="15" text-anchor="middle" class="pill-text">npm run kit:init</text>
+    </g>
+    <g transform="translate(386, 36)">
+      <rect width="144" height="22" rx="6" fill="#1E293B" stroke="#334155" stroke-width="1"/>
+      <text x="72" y="15" text-anchor="middle" class="pill-text">npm run kit:check</text>
+    </g>
+    <g transform="translate(546, 36)">
+      <rect width="138" height="22" rx="6" fill="#1E293B" stroke="#334155" stroke-width="1"/>
+      <text x="69" y="15" text-anchor="middle" class="pill-text">npm run kit:test</text>
+    </g>
+    <g transform="translate(700, 36)">
+      <rect width="160" height="22" rx="6" fill="#1E293B" stroke="#334155" stroke-width="1"/>
+      <text x="80" y="15" text-anchor="middle" class="pill-text">npm run version:sync</text>
+    </g>
+  </g>
+</svg>

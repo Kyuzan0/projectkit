@@ -1,0 +1,41 @@
+# Changelog
+
+Semua perubahan penting pada proyek ini dicatat di file ini.
+
+Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan versi mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+<!-- Kategori standar: Added, Changed, Deprecated, Removed, Fixed, Security -->
+
+## [Unreleased]
+
+### Added
+
+- Menambahkan konfigurasi kit (`kit.config.json`), skrip bootstrap (`npm run kit:init`), dan unit test bawaan (`npm run kit:test`).
+- Menambahkan template `LICENSE`, `.gitattributes`, `.env.example`, `docs/PROJECT-KIT.md`, `docs/RUNBOOK.md`, `docs/adr/README.md`, `.github/CODEOWNERS`, `.github/dependabot.yml`, dan `.github/ISSUE_TEMPLATE/`.
+- Menambahkan README dwibahasa: `README.md` (English) dan `README.id.md` (Bahasa Indonesia) dengan tombol pengalih bahasa EN/ID, penyelarasan tautan lintas dokumen, serta integrasi `kit:check` dan `kit:init`.
+- Menambahkan aset visual repositori di `docs/assets/` (`banner.png`, `logo.svg`, `workflow-diagram.svg`, `kit-overview.svg`) serta badge metadata pada `README.md` dan `README.id.md`.
+- Menambahkan modul perencanaan sprint dan backlog opsional di `docs/planning/` dengan pemisahan **Product Backlog** (`BACKLOG.md`) dan **Sprint Backlog** (`sprints/00-template.md`), beserta panduan di `docs/planning/README.md` dan integrasi `kit:check` serta `kit:init`.
+
+### Changed
+
+- Menyeragamkan sintaks placeholder ke `{{...}}`, memusatkan aturan kanonikal (keamanan, DoD, rilis), serta memperketat parser SemVer, validasi tanggal, lockfile, dan `[YANKED]` di `scripts/sync-version.mjs` dan `scripts/validate-kit.mjs`.
+- Memperbarui target runtime Node.js ke `>=22` dan mem-pin commit SHA pada workflow CI.
+
+### Fixed
+
+- Memperbaiki false-positive deteksi placeholder dari blok kode dan mencegah kegagalan `kit:check` saat proyek mengganti judul/bahasa dokumen.
+- Memperbaiki `scripts/__tests__/kit.test.mjs` agar memakai fixture terisolasi sehingga `npm run kit:test` tetap lulus pada proyek turunan setelah `npm run kit:init` dan pengisian dokumen.
+- Memperbaiki penanganan karakter khusus JSON pada `kit.config.json`, dukungan `--no-reset-changelog` & `package-lock.json` di `scripts/init-project.mjs`, deteksi duplikat `## [Unreleased]` di `scripts/sync-version.mjs`, serta penanganan regex `headingRules` tidak valid di `scripts/validate-kit.mjs`.
+
+### Security
+
+- Menambahkan pemindaian secret dasar pada `scripts/validate-kit.mjs` dan menyelaraskan `SECURITY.md` serta `CONTRIBUTING.md`.
+
+## [0.1.0] - 2026-09-25
+
+### Added
+
+- Menambahkan project kit awal: PRD, design, changelog, instruksi agent, pedoman kontribusi, kebijakan keamanan, ADR, checklist rilis, validasi kit, dan sinkronisasi versi paket.
+
+[unreleased]: {{REPO_URL}}/compare/v0.1.0...HEAD
+[0.1.0]: {{REPO_URL}}/releases/tag/v0.1.0

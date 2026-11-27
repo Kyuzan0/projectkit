@@ -1,0 +1,36 @@
+name: Laporan Bug
+description: Laporkan perilaku yang tidak sesuai atau error pada proyek.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Ringkasan masalah
+      description: Jelaskan masalah yang terjadi secara singkat dan jelas.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Langkah reproduksi
+      description: Tuliskan langkah berurutan untuk memicu masalah.
+      placeholder: |
+        1. Jalankan '...'
+        2. Buka '...'
+        3. Lihat error '...'
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Perilaku yang diharapkan
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Lingkungan
+      description: Versi aplikasi/commit, OS, runtime (mis. Node.js 24).
+    validations:
+      required: false

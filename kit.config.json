@@ -1,0 +1,122 @@
+{
+  "version": 1,
+  "project": {
+    "name": "{{PROJECT_NAME}}",
+    "slug": "projectkit",
+    "repositoryUrl": "{{REPO_URL}}"
+  },
+  "validation": {
+    "requiredFiles": [
+      "README.md",
+      "README.id.md",
+      "PRD.md",
+      "DESIGN.md",
+      "CHANGELOG.md",
+      "AGENTS.md",
+      "CONTRIBUTING.md",
+      "SECURITY.md",
+      "LICENSE",
+      "docs/RELEASE-CHECKLIST.md",
+      "docs/adr/README.md",
+      "docs/adr/0000-template.md",
+      "docs/planning/README.md",
+      "docs/planning/BACKLOG.md",
+      "docs/planning/sprints/00-template.md",
+      "docs/RUNBOOK.md",
+      ".github/pull_request_template.md"
+    ],
+    "headingRules": {
+      "README.md": ["^#\\s+.+"],
+      "README.id.md": ["^#\\s+.+"],
+      "PRD.md": [
+        "^#\\s+PRD\\b",
+        "^##\\s+.*(Kebutuhan fungsional|Functional requirements)",
+        "^##\\s+.*(Metrik keberhasilan|Success metrics)"
+      ],
+      "DESIGN.md": [
+        "^#\\s+Design\\b",
+        "^##\\s+.*(Arsitektur sistem|System architecture)",
+        "^##\\s+.*(Keamanan dan privasi|Security and privacy)"
+      ],
+      "CHANGELOG.md": ["^#\\s+Changelog\\b", "^##\\s+\\[Unreleased\\]"],
+      "AGENTS.md": [
+        "^#\\s+AGENTS",
+        "^##\\s+.*(Perintah kerja|Commands)",
+        "^##\\s+.*(Batas kerja|Boundaries)"
+      ],
+      "CONTRIBUTING.md": ["^#\\s+"],
+      "SECURITY.md": ["^#\\s+"],
+      "docs/RELEASE-CHECKLIST.md": ["^#\\s+"],
+      "docs/adr/0000-template.md": ["^#\\s+ADR-0000"],
+      "docs/planning/README.md": ["^#\\s+"],
+      "docs/planning/BACKLOG.md": ["^#\\s+"],
+      "docs/planning/sprints/00-template.md": ["^#\\s+Sprint"],
+      "docs/RUNBOOK.md": ["^#\\s+"]
+    },
+    "placeholderScanFiles": [
+      "README.md",
+      "README.id.md",
+      "PRD.md",
+      "DESIGN.md",
+      "AGENTS.md",
+      "SECURITY.md",
+      "LICENSE",
+      "docs/planning/BACKLOG.md",
+      "docs/RUNBOOK.md",
+      "kit.config.json"
+    ],
+    "criticalPlaceholders": [
+      "{{PROJECT_NAME}}",
+      "{{SECURITY_CONTACT}}",
+      "{{REPO_URL}}",
+      "{{COPYRIGHT_HOLDER}}",
+      "{{YEAR}}"
+    ],
+    "secretScan": {
+      "enabled": true,
+      "ignoredDirectories": [
+        ".git",
+        "node_modules",
+        "dist",
+        "build",
+        "coverage",
+        ".next",
+        ".turbo"
+      ],
+      "ignoredPaths": [
+        "scripts/validate-kit.mjs",
+        "scripts/__tests__"
+      ]
+    }
+  },
+  "versionSync": {
+    "enabled": true,
+    "changelog": "CHANGELOG.md",
+    "syncLockfile": true,
+    "ignoredDirectories": [
+      ".git",
+      ".next",
+      ".nuxt",
+      ".output",
+      ".pnpm-store",
+      ".svelte-kit",
+      ".turbo",
+      ".venv",
+      ".vercel",
+      "__fixtures__",
+      "build",
+      "coverage",
+      "dist",
+      "examples",
+      "fixtures",
+      "node_modules",
+      "out",
+      "storybook-static",
+      "target",
+      "tmp",
+      "vendor",
+      "venv"
+    ],
+    "ignoredPaths": []
+  }
+}

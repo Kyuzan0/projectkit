@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 230" width="960" height="230" role="img" aria-label="ProjectKit Recommended Workflow">
+  <defs>
+    <pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#1E293B"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 1L10 5L0 9Z" fill="#475569"/>
+    </marker>
+    <style>
+      .eyebrow { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 1.4px; fill: #94A3B8; }
+      .title { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 13px; font-weight: 700; fill: #F8FAFC; }
+      .sub { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; fill: #94A3B8; }
+      .footer { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 11px; fill: #64748B; }
+    </style>
+  </defs>
+
+  <rect x="1" y="1" width="958" height="228" rx="16" fill="#0B1120" stroke="#1E293B" stroke-width="2"/>
+  <rect x="2" y="2" width="956" height="226" rx="15" fill="url(#dots)" opacity="0.7"/>
+
+  <text x="480" y="34" text-anchor="middle" class="eyebrow">RECOMMENDED WORKFLOW · ZERO EXTERNAL DEPENDENCIES</text>
+
+  <!-- Step 1: Scope -->
+  <g transform="translate(24, 58)">
+    <rect width="132" height="104" rx="12" fill="#111827" stroke="#1F2937" stroke-width="1.5"/>
+    <rect width="132" height="4" rx="2" fill="#38BDF8"/>
+    <text x="66" y="42" text-anchor="middle" class="title">01 · Scope</text>
+    <text x="66" y="68" text-anchor="middle" class="sub">PRD.md</text>
+  </g>
+  <line x1="158" y1="110" x2="178" y2="110" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+  <!-- Step 2: Design -->
+  <g transform="translate(180, 58)">
+    <rect width="132" height="104" rx="12" fill="#111827" stroke="#1F2937" stroke-width="1.5"/>
+    <rect width="132" height="4" rx="2" fill="#6366F1"/>
+    <text x="66" y="42" text-anchor="middle" class="title">02 · Design</text>
+    <text x="66" y="68" text-anchor="middle" class="sub">DESIGN + ADR</text>
+  </g>
+  <line x1="314" y1="110" x2="334" y2="110" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+  <!-- Step 3: Build -->
+  <g transform="translate(336, 58)">
+    <rect width="132" height="104" rx="12" fill="#111827" stroke="#1F2937" stroke-width="1.5"/>
+    <rect width="132" height="4" rx="2" fill="#8B5CF6"/>
+    <text x="66" y="42" text-anchor="middle" class="title">03 · Build</text>
+    <text x="66" y="68" text-anchor="middle" class="sub">Code &amp; Tests</text>
+  </g>
+  <line x1="470" y1="110" x2="490" y2="110" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+  <!-- Step 4: Record -->
+  <g transform="translate(492, 58)">
+    <rect width="132" height="104" rx="12" fill="#111827" stroke="#1F2937" stroke-width="1.5"/>
+    <rect width="132" height="4" rx="2" fill="#F59E0B"/>
+    <text x="66" y="42" text-anchor="middle" class="title">04 · Record</text>
+    <text x="66" y="68" text-anchor="middle" class="sub">CHANGELOG.md</text>
+  </g>
+  <line x1="626" y1="110" x2="646" y2="110" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+  <!-- Step 5: Sync -->
+  <g transform="translate(648, 58)">
+    <rect width="132" height="104" rx="12" fill="#111827" stroke="#1F2937" stroke-width="1.5"/>
+    <rect width="132" height="4" rx="2" fill="#10B981"/>
+    <text x="66" y="42" text-anchor="middle" class="title">05 · Sync</text>
+    <text x="66" y="68" text-anchor="middle" class="sub">version:sync</text>
+  </g>
+  <line x1="782" y1="110" x2="802" y2="110" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+  <!-- Step 6: Release -->
+  <g transform="translate(804, 58)">
+    <rect width="132" height="104" rx="12" fill="#111827" stroke="#1F2937" stroke-width="1.5"/>
+    <rect width="132" height="4" rx="2" fill="#14B8A6"/>
+    <text x="66" y="42" text-anchor="middle" class="title">06 · Release</text>
+    <text x="66" y="68" text-anchor="middle" class="sub">kit:check:strict</text>
+  </g>
+
+  <text x="480" y="198" text-anchor="middle" class="footer">Single Source of Truth: PRD · DESIGN · SECURITY · CONTRIBUTING · CHANGELOG</text>
+</svg>
